@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 /**
  * TEMPORARY MEDIA: real drone photographs from Wikimedia Commons
  * ---------------------------------------------------------------------------
@@ -9,14 +12,17 @@
  * CC BY-SA require attribution, which the site shows on each image and in the
  * footer's photo-credits list. Keep that list if you keep the photos.
  *
- * Images load from Wikimedia's own `Special:FilePath` URLs, which redirect to
- * Wikimedia's current thumbnail server at the requested width.
+ * The photos are stored in public/photos/<id>.jpg (downloaded with
+ * `npm run photos:download`) and served by the site itself. If a file is
+ * missing, that photo falls back to Wikimedia's own `Special:FilePath` URL.
  *
  * Before launch: replace these with your own photos (with guardian media
  * consent for any student who appears), or keep the credits in place.
  */
 
 export type Photo = {
+  /** Key in `media`; also the local file name public/photos/<id>.jpg. */
+  id: string;
   /** Exact Commons file name (spaces as underscores). */
   file: string;
   author: string;
@@ -33,24 +39,24 @@ const LICENSES = {
   "Unsplash License": "https://unsplash.com/license",
 } as const;
 
-function commons(file: string, author: string, license: keyof typeof LICENSES): Photo {
+function commons(file: string, author: string, license: keyof typeof LICENSES): Omit<Photo, "id"> {
   return { file, author, license, licenseUrl: LICENSES[license] };
 }
 
-export const media = {
-  // Hero: a quadcopter camera drone in flight (via Pexels).
+const photos = {
+  // Hero: a white camera quadcopter flying over the sea (via Pexels).
   hero: commons("Quadcopter_camera_drone_in_flight.jpg", "Josh Sorenson", "CC0 1.0"),
-  // Small indoor "whoop" trainer, the kind beginners fly.
+  // Small ducted indoor "whoop" trainer, the kind beginners fly.
   whoop: commons("Whoop_drone_Meteor65.jpg", "SokilFPV", "CC BY-SA 4.0"),
-  // Carbon-fibre frame laid out with its components, ready to build.
+  // A small hand-built racing quadcopter on a carbon-fibre frame.
   frame: commons("XLabs_Shrike_V2_200_mm_quadcopter_frame_with_components.jpg", "Lucasbosch", "CC BY-SA 3.0"),
-  // Radio transmitter, FPV quadcopter and goggles.
+  // FPV quadcopter, goggles and transmitter outdoors.
   fpvKit: commons("Remote_Control_FPV_drone_FPV_Goggles.jpg", "Wacou123", "CC BY-SA 4.0"),
-  // Aerial photo taken by a drone: observation deck and wildlife refuge.
+  // Aerial photo taken by a drone over a wildlife refuge.
   aerialRefuge: commons("F_DJI_0117.jpg", "Toniklemm", "CC BY-SA 4.0"),
-  // Drone workshop in Scheveningen: people learning to fly.
+  // Drone workshop in Scheveningen: people learning to fly indoors.
   workshop: commons("Mensen_die_leren_met_een_drone_te_vliegen.jpg", "Peter van der Sluijs", "CC BY-SA 3.0"),
-  // An instructor explaining a drone.
+  // Indoor drone instruction session.
   instruction: commons("Drone_instruction_is_important.jpg", "Peter van der Sluijs", "CC BY-SA 3.0"),
   phantom: commons("DJI_Phantom_4_in_Flight_March_2016.jpg", "Doodybutch", "CC BY-SA 4.0"),
   mavic4: commons("DJI_Mavic_4_Pro_Drone_in_Flight_Napeague_New_York.jpg", "Hayden Soloviev", "CC BY 4.0"),
@@ -61,19 +67,43 @@ export const media = {
   spark: commons("DJI_Spark_in_flight_(front).jpg", "Jedesto", "CC BY-SA 4.0"),
   quadcopter: commons("Quadcopter_Drone_in_flight.jpg", "Project Kei", "CC BY-SA 4.0"),
   pilot: commons("Drone_flying_(Unsplash).jpg", "Samuel Schwendener", "Unsplash License"),
-} satisfies Record<string, Photo>;
+} satisfies Record<string, Omit<Photo, "id">>;
 
-export type MediaKey = keyof typeof media;
+export type MediaKey = keyof typeof photos;
+
+export const media = Object.fromEntries(
+  Object.entries(photos).map(([id, photo]) => [id, { ...photo, id }]),
+) as Record<MediaKey, Photo>;
+
+/** Width each photo is downloaded at (the hero is shown full-bleed). */
+export function downloadWidth(photo: Photo): number {
+  return photo.id === "hero" ? 1920 : 1280;
+}
+
+const LOCAL_DIR = path.join(process.cwd(), "public", "photos");
+
+/** Site path of the downloaded copy, or null if it has not been downloaded. */
+export function localPhoto(photo: Photo): string | null {
+  return fs.existsSync(path.join(LOCAL_DIR, `${photo.id}.jpg`)) ? `/photos/${photo.id}.jpg` : null;
+}
 
 /** Wikimedia's standard thumbnail widths; other widths are rounded to these. */
 const WIDTHS = [500, 960, 1280, 1920] as const;
 
-export function photoUrl(photo: Photo, width: number = 1280): string {
+/** Wikimedia's URL for the photo at a given width (redirects to its thumbnail server). */
+export function remotePhotoUrl(photo: Photo, width: number = 1280): string {
   return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(photo.file)}?width=${width}`;
 }
 
-export function photoSrcSet(photo: Photo): string {
-  return WIDTHS.map((w) => `${photoUrl(photo, w)} ${w}w`).join(", ");
+/** The URL the site uses: the local copy when present, otherwise Wikimedia. */
+export function photoUrl(photo: Photo, width: number = 1280): string {
+  return localPhoto(photo) ?? remotePhotoUrl(photo, width);
+}
+
+/** Responsive sources for remote photos; local copies are a single file. */
+export function photoSrcSet(photo: Photo): string | undefined {
+  if (localPhoto(photo)) return undefined;
+  return WIDTHS.map((w) => `${remotePhotoUrl(photo, w)} ${w}w`).join(", ");
 }
 
 /** The photo's Commons description page (author, license, full resolution). */
@@ -101,7 +131,7 @@ export function resolveImage(value: string): { src: string; srcSet?: string; pho
 
 export const galleryImages: { photo: Photo; altKey: `gallery.alt.${1 | 2 | 3 | 4 | 5 | 6}` }[] = [
   { photo: media.workshop, altKey: "gallery.alt.1" },
-  { photo: media.phantom, altKey: "gallery.alt.2" },
+  { photo: media.pilot, altKey: "gallery.alt.2" },
   { photo: media.instruction, altKey: "gallery.alt.3" },
   { photo: media.aerialCity, altKey: "gallery.alt.4" },
   { photo: media.propeller, altKey: "gallery.alt.5" },

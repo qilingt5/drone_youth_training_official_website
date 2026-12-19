@@ -23,6 +23,7 @@ In development without `.env`, the admin password is `admin`; the login page say
 | `npm run i18n:check` | CI check: unknown keys, hard-coded JSX text, stale `en.json` |
 | `npm test` | Unit tests for the formatter, translator and export |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run photos:download` | Download the Wikimedia Commons photos into `public/photos/` |
 
 ## Multilingual workflow
 
@@ -104,14 +105,20 @@ The full playbook is in the admin panel; this is a summary:
 
 ## Photos and video
 
-Every image on the site is a **real, freely licensed drone photograph from [Wikimedia Commons](https://commons.wikimedia.org/)**. They are temporary until the program has its own photos. All of them are listed in **`src/content/media.ts`** with author and license, taken from each file's Commons page. Licenses are CC0, CC BY 2.0/4.0, CC BY-SA 3.0/4.0 and the Unsplash License.
+Every image on the site is a **real, freely licensed drone photograph from [Wikimedia Commons](https://commons.wikimedia.org/)**, **stored in the project** under `public/photos/` and served by the site itself. They are temporary until the program has its own photos. The list, with each photo's author and license from its Commons page, is in **`src/content/media.ts`**. Licenses are CC0, CC BY 2.0/4.0, CC BY-SA 3.0/4.0 and the Unsplash License.
 
-- Images load from Wikimedia's `Special:FilePath/<file>?width=…` URLs, with a responsive `srcset` at Wikimedia's standard thumbnail widths.
+```bash
+npm run photos:download            # fetch any missing photos into public/photos/
+npm run photos:download -- --force # re-download all of them
+```
+
+- The script requests Wikimedia's standard thumbnail sizes (1920 px for the hero, 1280 px otherwise) one at a time and backs off if rate-limited. It also writes `public/photos/CREDITS.md`.
+- If a file is missing from `public/photos/`, that photo falls back to loading from Wikimedia, so the page never shows a broken image.
 - CC BY and BY-SA require attribution. Each photo shows a small credit linking to its Commons page, and the footer has a full **Photo credits** list with license links. Keep these while the photos are in use.
-- Programs pick an image in Admin → Programs by media key (e.g. `whoop`, `frame`, `fpvKit`, `aerialRefuge`) or by a full URL to your own photo.
+- Programs pick an image in Admin → Programs by media key (`whoop`, `frame`, `fpvKit`, `aerialRefuge`, `phantom`, `mavic4`, `pilot`, …) or by a URL or path to your own photo, e.g. `/photos/my-class.jpg`.
 - The video is still a placeholder: MDN's CC0 sample clip, not drone footage, with a drone photo as its poster.
 
-To switch to your own photos, put them in `public/` and point the entries in `media.ts` at them, or use full URLs.
+To switch to your own photos, put them in `public/photos/` and point the entries in `media.ts` at them, or use their paths in Admin → Programs.
 
 ## Admin panel
 
@@ -127,10 +134,12 @@ src/
   app/(admin)/admin/       admin: login, (panel)/{dashboard,courses,inquiries,translations,marketing}, en.json route, server actions
   app/api/enroll/          enquiry endpoint
   components/              FallbackImage, EnrollForm, admin/*
-  content/media.ts         placeholder media
+  content/media.ts         photo list with credits (+ placeholder video)
   i18n/                    format.ts, en.ts, translate.ts, export.ts, config.ts
   lib/                     store, auth, inquiry validation, i18n loaders
 scripts/export-en.ts       en.json export + i18n audit
+scripts/download-photos.ts download Commons photos into public/photos/
+public/photos/             downloaded photos + CREDITS.md
 i18n/en.json               generated English export
 data/seed, data/translations
 tests/                     node:test unit tests
