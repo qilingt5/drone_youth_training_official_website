@@ -6,15 +6,25 @@ import type { Locale } from "@/i18n/config";
 
 /**
  * Tiny JSON-file persistence layer. It keeps the project dependency-free and
- * easy to run locally. For production on a read-only or multi-instance host
- * (e.g. serverless), swap these functions for a database; the rest of the app
- * only talks to this module.
+ * easy to run locally. The rest of the app only talks to this module, so it
+ * can be swapped for a database without touching anything else.
+ *
+ * Where data lives:
+ *  - Committed data (seed programs, imported translations) is read from data/.
+ *  - Changes are written to DATA_DIR, which defaults to data/ itself. On
+ *    read-only serverless hosts (Vercel sets VERCEL=1) it defaults to /tmp,
+ *    which is writable but temporary: fine for a review deployment, but use a
+ *    database for production there.
  */
 
-const ROOT = process.cwd();
-const STORE_DIR = path.join(ROOT, "data", "store");
-const SEED_DIR = path.join(ROOT, "data", "seed");
-export const TRANSLATIONS_DIR = path.join(ROOT, "data", "translations");
+const BUNDLED_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : process.env.VERCEL
+    ? "/tmp/skyward-data"
+    : BUNDLED_DIR;
+const STORE_DIR = path.join(DATA_DIR, "store");
+const SEED_DIR = path.join(BUNDLED_DIR, "seed");
 
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
 
@@ -141,13 +151,14 @@ export async function deleteInquiry(id: string): Promise<void> {
 
 // ── Translations ─────────────────────────────────────────────────────────
 
-function translationFile(locale: Locale): string {
-  return path.join(TRANSLATIONS_DIR, `${locale}.json`);
+function translationFile(locale: Locale, dir: string = DATA_DIR): string {
+  return path.join(dir, "translations", `${locale}.json`);
 }
 
 export async function readTranslations(locale: Locale): Promise<Dictionary> {
   if (locale === "en") return {};
-  return readJson<Dictionary>(translationFile(locale), {});
+  const saved = await readJson<Dictionary | null>(translationFile(locale), null);
+  return saved ?? readJson<Dictionary>(translationFile(locale, BUNDLED_DIR), {});
 }
 
 export async function writeTranslations(locale: Locale, dict: Dictionary): Promise<void> {
