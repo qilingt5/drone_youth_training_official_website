@@ -284,15 +284,43 @@ h4 {
   object-fit: cover;
 }
 
-.media-badge {
+.media-credit {
   position: absolute;
-  inset-block-end: 0.5rem;
-  inset-inline-start: 0.5rem;
-  background: rgba(11, 37, 69, 0.75);
+  inset-block-end: 0.4rem;
+  inset-inline-end: 0.4rem;
+  max-width: calc(100% - 0.8rem);
+  background: rgba(11, 37, 69, 0.72);
   color: #fff;
-  font-size: 0.7rem;
-  padding: 0.15rem 0.5rem;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  padding: 0.1rem 0.5rem;
   border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-credit:hover,
+.media-credit:focus-visible {
+  background: rgba(11, 37, 69, 0.95);
+  text-decoration: underline;
+}
+
+.hero .media-credit {
+  z-index: 2;
+}
+
+.credits summary {
+  cursor: pointer;
+}
+
+.credits ul {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.1rem;
+  font-size: 0.82rem;
+  display: grid;
+  gap: 0.25rem;
 }
 
 /* ── Hero ────────────────────────────────────────────────────────────── */

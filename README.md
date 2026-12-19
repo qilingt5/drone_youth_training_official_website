@@ -83,7 +83,7 @@ Translations are saved to `data/translations/<locale>.json` and appear on the si
 | Educational and cultural value section | `src/app/(site)/[locale]/page.tsx` (`#value`); copy under `value.*` in `src/i18n/en.ts` |
 | Marketing playbook (12 key factors + metrics) | `/admin/marketing`; copy under `admin.mk.*` |
 | Programs | Admin → Programs (seeded from `data/seed/courses.json`) |
-| Placeholder images and video | `src/content/media.ts` |
+| Photos (with credits) and video | `src/content/media.ts` |
 
 ### Key factors for marketing the program (summary)
 
@@ -102,9 +102,16 @@ The full playbook is in the admin panel; this is a summary:
 11. Multilingual outreach, using the translation tooling above.
 12. Market responsibly: address parents, collect data only from adults, follow COPPA and GDPR.
 
-## Placeholder media
+## Photos and video
 
-As requested, images and video are temporary placeholders referenced from public online sources: Unsplash photos and MDN's CC0 sample video. All URLs are in **`src/content/media.ts`**, so replacing them with original program media is a one-file change. Each image falls back to a picsum.photos URL and finally to a locally drawn SVG drone, so the layout never shows a broken image. Every placeholder shows a visible "Placeholder image" badge.
+Every image on the site is a **real, freely licensed drone photograph from [Wikimedia Commons](https://commons.wikimedia.org/)**. They are temporary until the program has its own photos. All of them are listed in **`src/content/media.ts`** with author and license, taken from each file's Commons page. Licenses are CC0, CC BY 2.0/4.0, CC BY-SA 3.0/4.0 and the Unsplash License.
+
+- Images load from Wikimedia's `Special:FilePath/<file>?width=…` URLs, with a responsive `srcset` at Wikimedia's standard thumbnail widths.
+- CC BY and BY-SA require attribution. Each photo shows a small credit linking to its Commons page, and the footer has a full **Photo credits** list with license links. Keep these while the photos are in use.
+- Programs pick an image in Admin → Programs by media key (e.g. `whoop`, `frame`, `fpvKit`, `aerialRefuge`) or by a full URL to your own photo.
+- The video is still a placeholder: MDN's CC0 sample clip, not drone footage, with a drone photo as its poster.
+
+To switch to your own photos, put them in `public/` and point the entries in `media.ts` at them, or use full URLs.
 
 ## Admin panel
 

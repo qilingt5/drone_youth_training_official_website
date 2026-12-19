@@ -9,7 +9,7 @@
     "sessions": 8,
     "durationMin": 60,
     "price": "$180",
-    "image": "hero",
+    "image": "whoop",
     "published": true
   },
   {
@@ -22,7 +22,7 @@
     "sessions": 10,
     "durationMin": 90,
     "price": "$290",
-    "image": "parts",
+    "image": "frame",
     "published": true
   },
   {
@@ -35,7 +35,7 @@
     "sessions": 10,
     "durationMin": 90,
     "price": "$320",
-    "image": "controller",
+    "image": "fpvKit",
     "published": true
   },
   {
@@ -48,7 +48,7 @@
     "sessions": 12,
     "durationMin": 120,
     "price": "$380",
-    "image": "aerial",
+    "image": "aerialRefuge",
     "published": true
   }
 ]

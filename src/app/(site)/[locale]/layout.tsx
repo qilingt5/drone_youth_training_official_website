@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "../../globals.css";
 import { locales, localeDir } from "@/i18n/config";
+import { photoPage, photoTitle, photosInUse } from "@/content/media";
 import { loadLocale } from "@/lib/i18n-server";
+import { listCourses } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,7 @@ const sections = [
 export default async function SiteLayout({ children, params }: Params & { children: React.ReactNode }) {
   const { locale, t } = await loadLocale((await params).locale);
   const current = locales.find((l) => l.code === locale)!;
+  const photos = photosInUse((await listCourses()).filter((c) => c.published).map((c) => c.image));
 
   return (
     <html lang={locale} dir={localeDir(locale)}>
@@ -82,6 +85,22 @@ export default async function SiteLayout({ children, params }: Params & { childr
             <div className="footer-notes">
               <p>{t("footer.civilian")}</p>
               <p>{t("footer.media")}</p>
+              <details className="credits">
+                <summary>{t("footer.photoCredits")}</summary>
+                <ul>
+                  {photos.map((p) => (
+                    <li key={p.file}>
+                      <a href={photoPage(p)} target="_blank" rel="noopener noreferrer">
+                        {photoTitle(p)}
+                      </a>{" "}
+                      {t("footer.creditBy", p.author)}{" "}
+                      <a href={p.licenseUrl} target="_blank" rel="noopener noreferrer license">
+                        {p.license}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
               <p>
                 <Link href="/admin">{t("footer.admin")}</Link> · <a href="#main">{t("ui.backToTop")}</a>
               </p>

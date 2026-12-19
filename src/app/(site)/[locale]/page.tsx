@@ -1,6 +1,6 @@
-import { FallbackImage } from "@/components/FallbackImage";
+import { Photo } from "@/components/Photo";
 import { EnrollForm } from "@/components/EnrollForm";
-import { classVideo, galleryImages, media, resolveImage } from "@/content/media";
+import { classVideo, galleryImages, media, photoSrcSet, photoUrl, resolveImage, type Photo as PhotoData } from "@/content/media";
 import type { MessageKey } from "@/i18n/en";
 import { courseKeys, pickMessages } from "@/i18n/translate";
 import { loadLocale } from "@/lib/i18n-server";
@@ -23,13 +23,22 @@ const faqs = [1, 2, 3, 4, 5, 6] as const;
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, translations, t } = await loadLocale((await params).locale);
   const courses = (await listCourses()).filter((c) => c.published);
-  const placeholder = t("ui.placeholderMedia");
+  const credit = (photo?: PhotoData) => (photo ? t("ui.photoCredit", photo.author, photo.license) : undefined);
 
   return (
     <>
       {/* Hero */}
       <section className="hero">
-        <FallbackImage sources={media.hero.sources} alt={t("hero.imageAlt")} className="hero-media" loading="eager" />
+        <Photo
+          src={photoUrl(media.hero, 1920)}
+          srcSet={photoSrcSet(media.hero)}
+          sizes="100vw"
+          alt={t("hero.imageAlt")}
+          className="hero-media"
+          photo={media.hero}
+          credit={credit(media.hero)}
+          loading="eager"
+        />
         <div className="hero-overlay" />
         <div className="container hero-content">
           <p className="eyebrow">{t("hero.eyebrow")}</p>
@@ -81,9 +90,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <div className="card-grid">
               {courses.map((course) => {
                 const title = t.content(courseKeys.title(course.id), course.title);
+                const image = resolveImage(course.image);
                 return (
                   <article key={course.id} className="card course-card">
-                    <FallbackImage sources={resolveImage(course.image).sources} alt="" badge={placeholder} />
+                    <Photo src={image.src} srcSet={image.srcSet} sizes="(max-width: 720px) 100vw, 300px" alt="" photo={image.photo} credit={credit(image.photo)} />
                     <div className="card-body">
                       <p className={`pill pill-${course.level}`}>{t(levelKey[course.level])}</p>
                       <h3>{title}</h3>
@@ -209,7 +219,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </header>
           <div className="gallery">
             {galleryImages.map((g) => (
-              <FallbackImage key={g.altKey} sources={g.media.sources} alt={t(g.altKey)} badge={placeholder} />
+              <Photo
+                key={g.altKey}
+                src={photoUrl(g.photo)}
+                srcSet={photoSrcSet(g.photo)}
+                sizes="(max-width: 720px) 50vw, 33vw"
+                alt={t(g.altKey)}
+                photo={g.photo}
+                credit={credit(g.photo)}
+              />
             ))}
           </div>
           <p className="note">{t("gallery.notice")}</p>
