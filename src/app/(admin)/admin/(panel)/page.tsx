@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { translatableLocales } from "@/i18n/config";
-import { buildEnglishExport } from "@/i18n/export";
+import { loadEnglishSource } from "@/lib/english-source";
 import { getAdminI18n } from "@/lib/admin-i18n";
 import { coverage } from "@/lib/coverage";
 import { listCourses, listInquiries, readTranslations } from "@/lib/store";
@@ -8,7 +8,7 @@ import { listCourses, listInquiries, readTranslations } from "@/lib/store";
 export default async function DashboardPage() {
   const { t, locale } = await getAdminI18n();
   const [courses, inquiries] = await Promise.all([listCourses(), listInquiries()]);
-  const english = buildEnglishExport(courses);
+  const english = await loadEnglishSource();
   const rows = await Promise.all(
     translatableLocales.map(async (l) => ({ ...l, ...coverage(english, await readTranslations(l.code)) })),
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "../../globals.css";
 import { locales, localeDir } from "@/i18n/config";
-import { photoPage, photoTitle, photosInUse } from "@/content/media";
+import { loadSiteMedia, type ResolvedImage } from "@/lib/site-media";
 import { loadLocale } from "@/lib/i18n-server";
 import { listCourses } from "@/lib/store";
 
@@ -31,7 +31,15 @@ const sections = [
 export default async function SiteLayout({ children, params }: Params & { children: React.ReactNode }) {
   const { locale, t } = await loadLocale((await params).locale);
   const current = locales.find((l) => l.code === locale)!;
-  const photos = photosInUse((await listCourses()).filter((c) => c.published).map((c) => c.image));
+  // Photos shown on the site that need attribution, for the credits list.
+  const images = await loadSiteMedia();
+  const shown = [
+    images.hero,
+    images.poster,
+    ...images.gallery,
+    ...(await listCourses()).filter((c) => c.published).map((c) => images.courseImage(c.image)),
+  ];
+  const photos = [...new Map(shown.filter((i): i is ResolvedImage => Boolean(i?.credit)).map((i) => [i.id, i])).values()];
 
   return (
     <html lang={locale} dir={localeDir(locale)}>
@@ -85,22 +93,32 @@ export default async function SiteLayout({ children, params }: Params & { childr
             <div className="footer-notes">
               <p>{t("footer.civilian")}</p>
               <p>{t("footer.media")}</p>
+              {photos.length > 0 ? (
               <details className="credits">
                 <summary>{t("footer.photoCredits")}</summary>
                 <ul>
                   {photos.map((p) => (
-                    <li key={p.file}>
-                      <a href={photoPage(p)} target="_blank" rel="noopener noreferrer">
-                        {photoTitle(p)}
-                      </a>{" "}
-                      {t("footer.creditBy", p.author)}{" "}
-                      <a href={p.licenseUrl} target="_blank" rel="noopener noreferrer license">
-                        {p.license}
-                      </a>
+                    <li key={p.id}>
+                      {p.credit!.sourceUrl ? (
+                        <a href={p.credit!.sourceUrl} target="_blank" rel="noopener noreferrer">
+                          {p.title}
+                        </a>
+                      ) : (
+                        p.title
+                      )}{" "}
+                      {t("footer.creditBy", p.credit!.author)}{" "}
+                      {p.credit!.licenseUrl ? (
+                        <a href={p.credit!.licenseUrl} target="_blank" rel="noopener noreferrer license">
+                          {p.credit!.license}
+                        </a>
+                      ) : (
+                        p.credit!.license
+                      )}
                     </li>
                   ))}
                 </ul>
               </details>
+              ) : null}
               <p>
                 <Link href="/admin">{t("footer.admin")}</Link> · <a href="#main">{t("ui.backToTop")}</a>
               </p>

@@ -12,6 +12,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const links = [
     { href: "/admin", label: t("admin.nav.dashboard") },
     { href: "/admin/courses", label: t("admin.nav.courses") },
+    { href: "/admin/media", label: t("admin.nav.media") },
+    { href: "/admin/site-images", label: t("admin.nav.site") },
     { href: "/admin/inquiries", label: t("admin.nav.inquiries") },
     { href: "/admin/translations", label: t("admin.nav.translations") },
     { href: "/admin/marketing", label: t("admin.nav.marketing") },

@@ -15,8 +15,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { en } from "../src/i18n/en";
-import { buildEnglishExport, serializeExport } from "../src/i18n/export";
-import { listCourses } from "../src/lib/store";
+import { serializeExport } from "../src/i18n/export";
+import { loadEnglishSource } from "../src/lib/english-source";
 
 const ROOT = process.cwd();
 const args = process.argv.slice(2);
@@ -95,14 +95,13 @@ async function audit(): Promise<{ problems: Problem[]; unused: string[] }> {
 }
 
 async function main() {
-  const courses = await listCourses();
-  const output = serializeExport(buildEnglishExport(courses));
+  const output = serializeExport(await loadEnglishSource());
 
   if (!checkOnly) {
     await fs.mkdir(path.dirname(outFile), { recursive: true });
     await fs.writeFile(outFile, output, "utf8");
     const count = Object.keys(JSON.parse(output)).length;
-    console.log(`Wrote ${count} English strings (${Object.keys(en).length} UI + ${count - Object.keys(en).length} program content) to ${path.relative(ROOT, outFile)}`);
+    console.log(`Wrote ${count} English strings (${Object.keys(en).length} UI + ${count - Object.keys(en).length} content: programs and image alt text) to ${path.relative(ROOT, outFile)}`);
   }
 
   const { problems, unused } = await audit();

@@ -18,7 +18,6 @@
   "hero.subtitle": "Estudiantes de %d a %d años construyen, programan y vuelan pequeños drones de entrenamiento mientras aprenden física, matemáticas y trabajo en equipo, en un entorno seguro y supervisado.",
   "hero.ctaPrimary": "Reserva una clase de prueba gratis",
   "hero.ctaSecondary": "Ver programas",
-  "hero.imageAlt": "Un dron cuadricóptero blanco con cámara volando sobre el mar",
   "stats.label": "Datos destacados del programa",
   "stats.students": "estudiantes formados",
   "stats.ratio": "proporción instructor-estudiante",
@@ -54,7 +53,7 @@
   "video.heading": "Mira una clase en acción",
   "video.placeholder": "Video provisional: pronto publicaremos las imágenes definitivas del programa.",
   "gallery.heading": "Galería",
-  "gallery.notice": "Son fotos con licencia libre de Wikimedia Commons, que mostramos hasta tener fotos propias del programa. Selecciona un crédito para ver el original.",
+  "gallery.notice": "Algunas fotos son imágenes con licencia libre de otros fotógrafos. Selecciona un crédito para ver el original y su licencia.",
   "testimonials.heading": "Lo que dicen familias y docentes",
   "faq.heading": "Preguntas frecuentes",
   "enroll.heading": "Reserva una clase de prueba gratis",
@@ -91,5 +90,6 @@
   "stats.ratioValue": "1:%s",
   "ui.photoCredit": "Foto: %s, %s",
   "footer.photoCredits": "Créditos de las fotos",
-  "footer.creditBy": "de %s,"
+  "footer.creditBy": "de %s,",
+  "content.media.hero.alt": "Un dron cuadricóptero blanco con cámara volando sobre el mar"
 }

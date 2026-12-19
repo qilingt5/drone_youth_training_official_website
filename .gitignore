@@ -7,6 +7,7 @@ next-env.d.ts
 .env.local
 # runtime data written by the admin panel
 data/store/
+data/uploads/
 
 # static review snapshot (published as a Claude artifact)
 .preview/
