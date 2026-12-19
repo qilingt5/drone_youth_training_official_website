@@ -1,0 +1,25 @@
+import { en } from "./en";
+import { courseKeys, type Dictionary } from "./translate";
+import type { Course } from "@/lib/store";
+
+/**
+ * Builds the contents of en.json: every English UI string plus the English
+ * text of admin-managed program content, as a flat { key: "English" } map.
+ * The same function backs `npm run i18n:export` and the admin download, so
+ * both always produce identical files.
+ *
+ * Translators return the file with the same keys and translated values; the
+ * admin panel's importer matches each English field to its translation by key.
+ */
+export function buildEnglishExport(courses: Course[]): Dictionary {
+  const out: Dictionary = { ...en };
+  for (const course of courses) {
+    out[courseKeys.title(course.id)] = course.title;
+    out[courseKeys.summary(course.id)] = course.summary;
+  }
+  return out;
+}
+
+export function serializeExport(dict: Dictionary): string {
+  return `${JSON.stringify(dict, null, 2)}\n`;
+}

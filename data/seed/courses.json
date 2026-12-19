@@ -1,0 +1,54 @@
+[
+  {
+    "id": "sky-explorers",
+    "title": "Sky Explorers",
+    "summary": "A playful first flight for young learners: indoor micro-drones, the science of lift and block-based coding challenges.",
+    "level": "beginner",
+    "ageMin": 8,
+    "ageMax": 10,
+    "sessions": 8,
+    "durationMin": 60,
+    "price": "$180",
+    "image": "whoop",
+    "published": true
+  },
+  {
+    "id": "drone-builders",
+    "title": "Drone Builders Lab",
+    "summary": "Assemble a training quadcopter from parts, learn motors, batteries and sensors, and master stable manual flight.",
+    "level": "intermediate",
+    "ageMin": 10,
+    "ageMax": 13,
+    "sessions": 10,
+    "durationMin": 90,
+    "price": "$290",
+    "image": "frame",
+    "published": true
+  },
+  {
+    "id": "code-to-fly",
+    "title": "Code to Fly",
+    "summary": "Write Python flight routines, read sensor data and design simple autonomous missions in a netted flight arena.",
+    "level": "intermediate",
+    "ageMin": 12,
+    "ageMax": 15,
+    "sessions": 10,
+    "durationMin": 90,
+    "price": "$320",
+    "image": "fpvKit",
+    "published": true
+  },
+  {
+    "id": "innovators-capstone",
+    "title": "Innovators Capstone",
+    "summary": "Teams design a drone-based solution to a real community challenge, then present it at our public showcase day.",
+    "level": "advanced",
+    "ageMin": 14,
+    "ageMax": 18,
+    "sessions": 12,
+    "durationMin": 120,
+    "price": "$380",
+    "image": "aerialRefuge",
+    "published": true
+  }
+]
