@@ -1,6 +1,8 @@
 import { Photo } from "@/components/Photo";
 import { EnrollForm } from "@/components/EnrollForm";
-import { classVideo, galleryImages, media, photoSrcSet, photoUrl, resolveImage, type Photo as PhotoData } from "@/content/media";
+import { classVideo, type Credit } from "@/content/media";
+import { mediaAltKey } from "@/i18n/export";
+import { loadSiteMedia, type ResolvedImage } from "@/lib/site-media";
 import type { MessageKey } from "@/i18n/en";
 import { courseKeys, pickMessages } from "@/i18n/translate";
 import { loadLocale } from "@/lib/i18n-server";
@@ -23,22 +25,27 @@ const faqs = [1, 2, 3, 4, 5, 6] as const;
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale, translations, t } = await loadLocale((await params).locale);
   const courses = (await listCourses()).filter((c) => c.published);
-  const credit = (photo?: PhotoData) => (photo ? t("ui.photoCredit", photo.author, photo.license) : undefined);
+  const images = await loadSiteMedia();
+  const creditText = (c?: Credit) => (c ? t("ui.photoCredit", c.author, c.license) : undefined);
+  const alt = (img: ResolvedImage) => (img.alt ? t.content(mediaAltKey(img.id), img.alt) : "");
+  const { hero, site } = images;
+  const heroStyle = { "--overlay": site.heroOverlay / 100 } as React.CSSProperties;
 
   return (
     <>
       {/* Hero */}
-      <section className="hero">
-        <Photo
-          src={photoUrl(media.hero, 1920)}
-          srcSet={photoSrcSet(media.hero)}
-          sizes="100vw"
-          alt={t("hero.imageAlt")}
-          className="hero-media"
-          photo={media.hero}
-          credit={credit(media.hero)}
-          loading="eager"
-        />
+      <section className="hero" style={heroStyle}>
+        {hero ? (
+          <Photo
+            src={hero.src}
+            alt={alt(hero)}
+            className="hero-media"
+            style={{ objectPosition: `${site.heroFocus.x}% ${site.heroFocus.y}%` }}
+            credit={hero.credit}
+            creditText={creditText(hero.credit)}
+            loading="eager"
+          />
+        ) : null}
         <div className="hero-overlay" />
         <div className="container hero-content">
           <p className="eyebrow">{t("hero.eyebrow")}</p>
@@ -90,10 +97,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <div className="card-grid">
               {courses.map((course) => {
                 const title = t.content(courseKeys.title(course.id), course.title);
-                const image = resolveImage(course.image);
+                const image = images.courseImage(course.image);
                 return (
                   <article key={course.id} className="card course-card">
-                    <Photo src={image.src} srcSet={image.srcSet} sizes="(max-width: 720px) 100vw, 300px" alt="" photo={image.photo} credit={credit(image.photo)} />
+                    {image ? <Photo src={image.src} alt="" credit={image.credit} creditText={creditText(image.credit)} /> : <span className="media" />}
                     <div className="card-body">
                       <p className={`pill pill-${course.level}`}>{t(levelKey[course.level])}</p>
                       <h3>{title}</h3>
@@ -183,7 +190,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <p>{t("video.body")}</p>
             <p className="note">{t("video.placeholder")}</p>
           </div>
-          <video className="video" controls preload="none" poster={classVideo.poster} playsInline>
+          <video className="video" controls preload="none" poster={images.poster?.src} playsInline>
             {classVideo.sources.map((s) => (
               <source key={s.src} src={s.src} type={s.type} />
             ))}
@@ -210,7 +217,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* Gallery */}
+      {/* Gallery (images and order are managed in Admin → Site images) */}
+      {images.gallery.length > 0 ? (
       <section id="gallery" className="section section-alt">
         <div className="container">
           <header className="section-head">
@@ -218,21 +226,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <p>{t("gallery.intro")}</p>
           </header>
           <div className="gallery">
-            {galleryImages.map((g) => (
-              <Photo
-                key={g.altKey}
-                src={photoUrl(g.photo)}
-                srcSet={photoSrcSet(g.photo)}
-                sizes="(max-width: 720px) 50vw, 33vw"
-                alt={t(g.altKey)}
-                photo={g.photo}
-                credit={credit(g.photo)}
-              />
+            {images.gallery.map((img, i) => (
+              <Photo key={`${img.id}-${i}`} src={img.src} alt={alt(img)} credit={img.credit} creditText={creditText(img.credit)} />
             ))}
           </div>
-          <p className="note">{t("gallery.notice")}</p>
+          {images.gallery.some((img) => img.credit) ? <p className="note">{t("gallery.notice")}</p> : null}
         </div>
       </section>
+      ) : null}
 
       {/* Testimonials */}
       <section className="section">

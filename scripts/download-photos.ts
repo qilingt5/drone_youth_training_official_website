@@ -12,7 +12,7 @@
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { downloadWidth, media, photoPage, photoTitle, remotePhotoUrl, type Photo } from "../src/content/media";
+import { builtinPhotos, downloadWidth, remotePhotoUrl, type BuiltinPhoto } from "../src/content/media";
 
 const OUT_DIR = path.join(process.cwd(), "public", "photos");
 const USER_AGENT = "SkywardDronePhotoDownloader/1.0 (one-off download of credited Commons photos for a website)";
@@ -23,7 +23,7 @@ async function exists(file: string) {
   return fs.access(file).then(() => true, () => false);
 }
 
-async function download(photo: Photo, file: string): Promise<void> {
+async function download(photo: BuiltinPhoto, file: string): Promise<void> {
   const url = remotePhotoUrl(photo, downloadWidth(photo));
   for (let attempt = 1; attempt <= 5; attempt++) {
     const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, redirect: "follow" });
@@ -47,13 +47,13 @@ async function download(photo: Photo, file: string): Promise<void> {
 async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
   const failures: string[] = [];
-  for (const photo of Object.values(media)) {
+  for (const photo of builtinPhotos) {
     const file = path.join(OUT_DIR, `${photo.id}.jpg`);
     if (!force && (await exists(file))) {
       console.log(`✓ ${photo.id} (already downloaded)`);
       continue;
     }
-    console.log(`↓ ${photo.id}: ${photo.file}`);
+    console.log(`↓ ${photo.id}: ${photo.commonsFile}`);
     try {
       await download(photo, file);
     } catch (err) {
@@ -68,8 +68,8 @@ async function main() {
     "",
     "Freely licensed photographs from Wikimedia Commons. Attribution is required for CC BY and CC BY-SA images.",
     "",
-    ...Object.values(media).map(
-      (p) => `- \`${p.id}.jpg\`: [${photoTitle(p)}](${photoPage(p)}) by ${p.author}, [${p.license}](${p.licenseUrl})`,
+    ...builtinPhotos.map(
+      (p) => `- \`${p.id}.jpg\`: [${p.title}](${p.credit.sourceUrl}) by ${p.credit.author}, [${p.credit.license}](${p.credit.licenseUrl})`,
     ),
     "",
   ].join("\n");

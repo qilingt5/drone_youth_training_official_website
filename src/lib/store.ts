@@ -18,12 +18,12 @@ import type { Locale } from "@/i18n/config";
  */
 
 const BUNDLED_DIR = path.join(process.cwd(), "data");
-const DATA_DIR = process.env.DATA_DIR
+export const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : process.env.VERCEL
     ? "/tmp/skyward-data"
     : BUNDLED_DIR;
-const STORE_DIR = path.join(DATA_DIR, "store");
+export const STORE_DIR = path.join(DATA_DIR, "store");
 const SEED_DIR = path.join(BUNDLED_DIR, "seed");
 
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
@@ -55,7 +55,7 @@ export type Inquiry = {
   status: "new" | "contacted";
 };
 
-async function readJson<T>(file: string, fallback: T): Promise<T> {
+export async function readJson<T>(file: string, fallback: T): Promise<T> {
   try {
     return JSON.parse(await fs.readFile(file, "utf8")) as T;
   } catch (err) {
@@ -64,7 +64,7 @@ async function readJson<T>(file: string, fallback: T): Promise<T> {
   }
 }
 
-async function writeJson(file: string, data: unknown): Promise<void> {
+export async function writeJson(file: string, data: unknown): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
   await fs.writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, "utf8");

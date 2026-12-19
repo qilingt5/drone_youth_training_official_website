@@ -1,16 +1,16 @@
 import { TranslationEditor } from "@/components/admin/TranslationEditor";
 import { defaultLocale, isLocale, translatableLocales, type Locale } from "@/i18n/config";
-import { buildEnglishExport } from "@/i18n/export";
+import { loadEnglishSource } from "@/lib/english-source";
 import { pickMessages } from "@/i18n/translate";
 import { getAdminI18n } from "@/lib/admin-i18n";
-import { listCourses, readTranslations } from "@/lib/store";
+import { readTranslations } from "@/lib/store";
 
 export default async function TranslationsPage({ searchParams }: { searchParams: Promise<{ locale?: string }> }) {
   const { t, translations: adminTranslations } = await getAdminI18n();
   const requested = (await searchParams).locale ?? "";
   const target: Locale = isLocale(requested) && requested !== defaultLocale ? requested : translatableLocales[0].code;
 
-  const english = buildEnglishExport(await listCourses());
+  const english = await loadEnglishSource();
   const translations = await readTranslations(target);
   const rows = Object.entries(english).map(([key, text]) => ({ key, english: text, translation: translations[key] ?? "" }));
 

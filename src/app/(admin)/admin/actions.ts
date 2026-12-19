@@ -6,7 +6,17 @@ import { revalidatePath } from "next/cache";
 import { checkPassword, createSession, destroySession, requireAdmin } from "@/lib/auth";
 import { ADMIN_LOCALE_COOKIE } from "@/lib/admin-i18n";
 import { isLocale, type Locale } from "@/i18n/config";
-import { buildEnglishExport } from "@/i18n/export";
+import { loadEnglishSource } from "@/lib/english-source";
+import {
+  deleteMedia,
+  getSiteImages,
+  listMediaViews,
+  saveSiteImages,
+  updateMedia,
+  type MediaView,
+  type SiteImages,
+  type Usage,
+} from "@/lib/media-store";
 import { placeholdersMatch } from "@/i18n/format";
 import {
   deleteCourse,
@@ -62,7 +72,7 @@ export async function saveCourseAction(formData: FormData) {
     sessions: num("sessions", 8),
     durationMin: num("durationMin", 60),
     price: String(formData.get("price") ?? "").trim(),
-    image: String(formData.get("image") ?? "").trim() || "inFlight",
+    image: String(formData.get("image") ?? "").trim() || "phantom",
     published: formData.get("published") === "on",
   });
   revalidatePath("/", "layout");
@@ -114,7 +124,7 @@ function flatten(input: unknown, prefix = "", out: Record<string, string> = {}):
 }
 
 async function englishSource() {
-  return buildEnglishExport(await listCourses());
+  return loadEnglishSource();
 }
 
 /**
@@ -182,4 +192,62 @@ export async function saveTranslationsAction(
   await writeTranslations(locale as Locale, current);
   revalidatePath("/", "layout");
   return { ok: true, saved, rejected };
+}
+
+// ── Media library & site images ─────────────────────────────────────────
+
+
+function refreshSite() {
+  revalidatePath("/", "layout");
+}
+
+export async function updateMediaAction(
+  id: string,
+  fields: { title: string; alt: string; author: string; license: string; licenseUrl: string; sourceUrl: string },
+): Promise<MediaView[]> {
+  await requireAdmin();
+  const url = (v: string) => (/^https?:\/\//.test(v.trim()) ? v.trim() : "");
+  await updateMedia(id, {
+    title: String(fields.title ?? ""),
+    alt: String(fields.alt ?? ""),
+    credit: {
+      author: String(fields.author ?? "").trim().slice(0, 120),
+      license: String(fields.license ?? "").trim().slice(0, 60),
+      licenseUrl: url(String(fields.licenseUrl ?? "")),
+      sourceUrl: url(String(fields.sourceUrl ?? "")),
+    },
+  });
+  refreshSite();
+  return listMediaViews();
+}
+
+export async function deleteMediaAction(id: string): Promise<{ ok: boolean; usage: Usage[]; items: MediaView[] }> {
+  await requireAdmin();
+  const result = await deleteMedia(id);
+  if (result.ok) refreshSite();
+  return { ...result, items: await listMediaViews() };
+}
+
+/** Quick placement from the media library ("Set as hero background", ...). */
+export async function placeMediaAction(id: string, slot: "hero" | "poster" | "gallery"): Promise<MediaView[]> {
+  await requireAdmin();
+  const site = await getSiteImages();
+  if (slot === "hero") site.hero = id;
+  if (slot === "poster") site.videoPoster = id;
+  if (slot === "gallery" && !site.gallery.includes(id)) site.gallery.push(id);
+  await saveSiteImages(site);
+  refreshSite();
+  return listMediaViews();
+}
+
+export async function saveSiteImagesAction(site: SiteImages): Promise<SiteImages> {
+  await requireAdmin();
+  const saved = await saveSiteImages(site);
+  refreshSite();
+  return saved;
+}
+
+export async function listMediaAction(): Promise<MediaView[]> {
+  await requireAdmin();
+  return listMediaViews();
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { media } from "@/content/media";
+import { ImageField } from "@/components/admin/media/ImageField";
+import { pickMessages } from "@/i18n/translate";
+import { listMediaViews } from "@/lib/media-store";
 import type { MessageKey } from "@/i18n/en";
 import { getAdminI18n } from "@/lib/admin-i18n";
 import { listCourses, type Course, type CourseLevel } from "@/lib/store";
@@ -22,14 +24,16 @@ const blank: Course = {
   sessions: 8,
   durationMin: 60,
   price: "",
-  image: "inFlight",
+  image: "phantom",
   published: false,
 };
 
 export default async function CoursesPage({ searchParams }: { searchParams: Promise<{ edit?: string; new?: string }> }) {
-  const { t } = await getAdminI18n();
+  const { t, translations } = await getAdminI18n();
   const query = await searchParams;
   const courses = await listCourses();
+  const mediaItems = await listMediaViews();
+  const thumb = (id: string) => mediaItems.find((m) => m.id === id);
   const editing = query.new ? blank : courses.find((c) => c.id === query.edit);
 
   return (
@@ -87,15 +91,15 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               <span>{t("admin.courses.field.duration")}</span>
               <input name="durationMin" type="number" min={15} step={15} defaultValue={editing.durationMin} />
             </label>
-            <label className="field field-wide">
-              <span>{t("admin.courses.field.image")}</span>
-              <input name="image" defaultValue={editing.image} list="media-keys" />
-              <datalist id="media-keys">
-                {Object.keys(media).map((k) => (
-                  <option key={k} value={k} />
-                ))}
-              </datalist>
-            </label>
+            <div className="field-wide">
+              <ImageField
+                name="image"
+                value={editing.image}
+                label={t("admin.courses.field.image")}
+                items={mediaItems}
+                messages={pickMessages(translations, ["admin.picker.", "admin.media.", "admin.courses.chooseImage", "admin.nav.media"])}
+              />
+            </div>
             <label className="checkbox field-wide">
               <input name="published" type="checkbox" defaultChecked={editing.published} />
               <span>{t("admin.courses.field.published")}</span>
@@ -127,8 +131,16 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               {courses.map((c) => (
                 <tr key={c.id}>
                   <td>
-                    <strong>{c.title}</strong>
-                    <div className="muted">{t(levelKey[c.level])}</div>
+                    <div className="course-cell">
+                      {thumb(c.image) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img className="row-thumb" src={thumb(c.image)!.url} alt="" />
+                      ) : null}
+                      <div>
+                        <strong>{c.title}</strong>
+                        <div className="muted">{t(levelKey[c.level])}</div>
+                      </div>
+                    </div>
                   </td>
                   <td>{t("programs.ages", c.ageMin, c.ageMax)}</td>
                   <td>

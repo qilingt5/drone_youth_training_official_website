@@ -3,7 +3,7 @@
 A Next.js (App Router, TypeScript) website and staff admin panel for a civilian youth STEM drone education program. The program uses consumer-grade recreational training drones.
 
 - **Public site** (`/en`, `/es`, `/fr`, `/zh`, `/ar`): hero, program catalog, the **educational and cultural value** section, curriculum stages, a video, safety, gallery, testimonials, FAQ, and a trial-class enquiry form.
-- **Admin panel** (`/admin`): dashboard, program (course) management, enquiry inbox, a **translation importer and editor**, and a **marketing playbook**.
+- **Admin panel** (`/admin`): dashboard, program (course) management, a WordPress-style **media library** (drag-and-drop uploads) and **site images** screen (hero background, video cover, gallery), enquiry inbox, a **translation importer and editor**, and a **marketing playbook**.
 - **i18n**: every English UI string is rendered through a printf-style `format()` helper. `npm run i18n:export` writes `i18n/en.json`, and the admin panel imports a translated copy for each language.
 
 ## Quick start
@@ -58,10 +58,10 @@ const t = createTranslator(messages);            // client components (dictionar
 
 ```bash
 npm run i18n:export
-# Wrote 296 English strings (288 UI + 8 program content) to i18n/en.json
+# Wrote 394 English strings (370 UI + 24 content: programs and image alt text) to i18n/en.json
 ```
 
-`en.json` is a flat `{ "key": "English text" }` object, the format most translation tools and agencies accept. It also contains admin-managed program titles and summaries (`content.course.<id>.title` / `.summary`), so course content is translated through the same pipeline. Admins can download the same file from **Admin → Translations → Download en.json**; both paths call `buildEnglishExport()`.
+`en.json` is a flat `{ "key": "English text" }` object, the format most translation tools and agencies accept. It also contains admin-managed program titles and summaries (`content.course.<id>.title` / `.summary`) and the alt text of every media library image (`content.media.<id>.alt`, uploads included), so this content is translated through the same pipeline. Admins can download the same file from **Admin → Translations → Download en.json**; both paths call `buildEnglishExport()`.
 
 ### 4. Import translations in the admin panel
 
@@ -115,28 +115,50 @@ npm run photos:download -- --force # re-download all of them
 - The script requests Wikimedia's standard thumbnail sizes (1920 px for the hero, 1280 px otherwise) one at a time and backs off if rate-limited. It also writes `public/photos/CREDITS.md`.
 - If a file is missing from `public/photos/`, that photo falls back to loading from Wikimedia, so the page never shows a broken image.
 - CC BY and BY-SA require attribution. Each photo shows a small credit linking to its Commons page, and the footer has a full **Photo credits** list with license links. Keep these while the photos are in use.
-- Programs pick an image in Admin → Programs by media key (`whoop`, `frame`, `fpvKit`, `aerialRefuge`, `phantom`, `mavic4`, `pilot`, …) or by a URL or path to your own photo, e.g. `/photos/my-class.jpg`.
+- These photos appear in the **media library** as built-in items, next to anything staff upload. Which ones the site uses is set in the admin panel (see below), not in code.
 - The video is still a placeholder: MDN's CC0 sample clip, not drone footage, with a drone photo as its poster.
 
-To switch to your own photos, put them in `public/photos/` and point the entries in `media.ts` at them, or use their paths in Admin → Programs.
+To switch to your own photos, upload them in **Admin → Media library** and pick them in **Admin → Site images** or on a program.
 
 ## Admin panel
 
+### Media library and site images (WordPress-style)
+
+- **Admin → Media library** (`/admin/media`): drag photos anywhere onto the page, or click **Select files**. Several files upload at once, each with its own progress bar.
+  - JPEG, PNG, WebP or GIF, up to 10 MB each.
+  - Each upload is auto-rotated, resized to at most 2400 px and re-encoded with `sharp`, which also **removes EXIF/GPS location data** from phone photos.
+  - Click an image to open its **attachment details**: preview, size, a full-size link, title, **alt text**, optional credit (author, license, source link) and where the image is **used**.
+  - Quick buttons: **Set as hero background**, **Set as video cover**, **Add to gallery**.
+  - An image that is in use can't be deleted; the details panel lists where it is used.
+- **Admin → Site images** (`/admin/site-images`) shows what the public site currently uses:
+  - **Hero background**: a live preview with the headline. Click the preview (or use the arrow keys) to set the **focal point**, which stays visible on phones and wide screens. A slider sets the **overlay darkness** so the headline stays readable.
+  - **Video cover image.**
+  - **Gallery**: drag rows to reorder them (or use ↑/↓), remove with ×, and **Add images** from the library.
+  - **Change image** and **Add images** open a media picker. You can upload new files straight into it, just like WordPress's “Add Media”.
+  - Changes go live when you click **Save site images**. The page warns you before you leave with unsaved changes.
+- **Admin → Programs**: each program's image is chosen with the same picker, and the programs list shows thumbnails.
+- Credits: an image with a credit shows it on the public site, and the footer's **Photo credits** list covers every credited image in use.
+- Storage: uploads are saved in `DATA_DIR/uploads/` and served from `/media/<file>`. Media details and site image settings are JSON files in `DATA_DIR/store/`.
+
 - **Auth**: a single shared password, with an HMAC-signed, httpOnly session cookie that lasts 8 hours (`src/lib/auth.ts`). Replace it with SSO or Auth.js if you need per-user accounts.
 - **Enquiries**: the public form posts to `/api/enroll`, which validates on both client and server and uses a honeypot field against spam. The form only collects guardian contact details.
-- **Storage**: `src/lib/store.ts` writes JSON files under `data/`, so it needs no external services. For serverless or multi-instance hosting, back these functions with a database; nothing else needs to change. Runtime data (`data/store/`) is git-ignored.
+- **Storage**: `src/lib/store.ts` and `src/lib/media-store.ts` write JSON files and uploads under `DATA_DIR`, so they need no external services. `DATA_DIR` defaults to `data/`; set it to a persistent volume in production. Runtime data (`data/store/`, `data/uploads/`) is git-ignored.
+  - On serverless hosts such as Vercel, the app falls back to `/tmp`, which is **temporary**: uploads and admin changes disappear when the instance is recycled. Vercel also caps a request body at about 4.5 MB, so larger photos can't be uploaded there.
+  - For serverless or multi-instance hosting, back these functions with a database and object storage (e.g. S3 or Vercel Blob); the admin screens don't need to change.
 
 ## Project structure
 
 ```
 src/
   app/(site)/[locale]/     public site (layout + home page)
-  app/(admin)/admin/       admin: login, (panel)/{dashboard,courses,inquiries,translations,marketing}, en.json route, server actions
+  app/(admin)/admin/       admin: login, (panel)/{dashboard,courses,media,site-images,inquiries,translations,marketing}, en.json route, server actions
   app/api/enroll/          enquiry endpoint
-  components/              FallbackImage, EnrollForm, admin/*
-  content/media.ts         photo list with credits (+ placeholder video)
+  app/api/admin/media/     upload endpoint (admin only)
+  app/media/[file]/        serves uploaded images
+  components/              Photo, EnrollForm, admin/* (admin/media: library, dropzone, picker, site images editor)
+  content/media.ts         built-in photo list with credits, default site images (+ placeholder video)
   i18n/                    format.ts, en.ts, translate.ts, export.ts, config.ts
-  lib/                     store, auth, inquiry validation, i18n loaders
+  lib/                     store, media-store (uploads, site images, usage), site-media, auth, inquiry validation, i18n loaders
 scripts/export-en.ts       en.json export + i18n audit
 scripts/download-photos.ts download Commons photos into public/photos/
 public/photos/             downloaded photos + CREDITS.md
